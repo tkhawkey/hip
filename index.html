@@ -48,6 +48,15 @@ details{border-top:1.5px solid var(--line);margin-top:20px}summary{font-weight:8
 nav{position:fixed;inset:auto 0 0;background:#0a1018;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 nav button{flex:1;max-width:136px;border:0;color:var(--mute);padding:6px 2px;min-height:52px}nav button[aria-current=page]{background:var(--soft);color:var(--act)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px;z-index:6}#toast button{border:0;text-decoration:underline}
+.cbar{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.cbar b{font-size:19px}.cbar button{width:48px;font-size:24px;line-height:1;padding:0}.cbar button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal span{text-align:center;font-size:13px;color:var(--mute)}
+.cal button{position:relative;height:58px;min-height:0;padding:4px 0 0;border-radius:10px;border:1.5px solid transparent;background:var(--soft);display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;font-weight:600}
+.cal button b{font-size:19px;line-height:1.15;font-weight:800}.cal button.off{background:none;color:var(--mute);opacity:.6}.cal button.miss{border:1.5px dashed #f2c14e}
+.cal button.today{box-shadow:inset 0 0 0 1.5px var(--mute)}.cal button.sel{outline:3px solid var(--act);outline-offset:0}
+.cal em{position:absolute;bottom:4px;display:flex;gap:4px;height:6px}.cal em i{width:6px;height:6px;border-radius:50%;background:#fff}.cal em i.d{border-radius:0;transform:rotate(45deg) scale(.9);background:var(--act)}
+.cal u{position:absolute;top:2px;right:4px;text-decoration:none;color:var(--act);font-size:12px;font-weight:800}
+#day{border-top:1.5px solid var(--line);margin-top:16px}
+.dur{background:var(--soft);border-radius:14px;padding:10px 12px;margin:8px 0}.dur p{margin:0 0 8px}.dur b.n{color:var(--rose);font-size:20px}
 .item{border-top:1.5px solid var(--line);padding:12px 0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px}.item b.n{font-size:28px;line-height:1.1;font-weight:800;color:var(--rose)}.item .row{grid-column:2}.item .row>button{flex:none}.item p{margin:2px 0;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.stats b{display:block;font-size:30px;font-weight:800;line-height:1.1}.stats span{font-size:14px;color:var(--mute);line-height:1.25;display:block}
 .bars{position:relative;height:130px;display:flex;align-items:flex-end;gap:1px;border-bottom:1.5px solid var(--ink)}.bars i{flex:1;background:var(--rose);border-radius:2px 2px 0 0;max-width:26px}.bars i.z{background:none;border-bottom:4px solid var(--act)}
@@ -87,6 +96,7 @@ nav button{flex:1;max-width:136px;border:0;color:var(--mute);padding:6px 2px;min
     <h3>Worse with</h3><div class="chips" data-chips="worse"></div>
     <h3>What have you tried?</h3><div class="chips" data-chips="tried"></div>
     <label for="meds">Medicine and amount, if any</label><input id="meds">
+    <h3>How long did it last?</h3><p class="mute">You can fill this in later, in the daily check-in.</p><div class="chips" data-chips="dur"></div>
     <h3>How much is it limiting you?</h3><div class="chips" data-chips="limit"></div>
     <label for="note">Anything else</label><textarea id="note"></textarea>
   </details>
@@ -106,15 +116,18 @@ nav button{flex:1;max-width:136px;border:0;color:var(--mute);padding:6px 2px;min
   <h3>How hard was it?</h3><div class="chips" data-chips="effort"></div>
   <h3>Hip during it</h3><div class="chips" data-chips="during"></div>
   <label for="a-note">Notes, such as sets, route or shoes</label><textarea id="a-note"></textarea>
-  <button class="go" id="a-save" style="margin-top:12px">Save exercise</button>
+  <button class="go" id="a-save" style="margin-top:12px">Save exercise</button><button class="link" id="a-cancel" hidden>Cancel</button>
   <h2 style="margin-top:36px">Today's check-in</h2>
-  <p class="mute">One per day. It saves as you go.</p>
+  <p class="mute">One per day. It saves as you go. To change an earlier day, use the calendar in Diary.</p>
+  <button id="yest" hidden style="width:100%">You didn't check in yesterday. Fill it in</button>
+  <div id="durs"></div>
   <h3>Last night's sleep</h3><div class="chips" data-chips="sleep"></div>
   <h3>Did your hip wake you?</h3><div class="chips" data-chips="woke"></div>
   <h3>Stiff this morning?</h3><div class="chips" data-chips="stiff"></div>
   <h3>Time spent sitting</h3><div class="chips" data-chips="sit"></div>
   <h3>Time on your feet</h3><div class="chips" data-chips="stand"></div>
   <h3>Lifting or carrying</h3><div class="chips" data-chips="lift"></div>
+  <label for="day-note" style="margin-top:24px">Notes on today</label><textarea id="day-note" placeholder="Anything that explains your answers, such as what you carried"></textarea>
 </section>
 
 <section id="t-pat" hidden>
@@ -128,10 +141,19 @@ nav button{flex:1;max-width:136px;border:0;color:var(--mute);padding:6px 2px;min
   <h3>Pops, snaps and clicks</h3><div id="popStats"></div>
   <h3>Spots it returns to</h3><div id="regs"></div>
   <h3>After exercise</h3><div id="after"></div>
+  <h3>How long it lasts</h3><div id="lasts"></div>
   <h3>Most common words</h3><div id="words"></div>
 </section>
 
-<section id="t-dia" hidden><h2>Diary</h2><div id="diary"></div></section>
+<section id="t-dia" hidden><h2>Diary</h2>
+  <div class="seg" id="dmode"></div>
+  <div id="calWrap">
+    <div class="cbar"><button id="cprev" aria-label="Previous month">‹</button><b id="ctitle"></b><button id="cnext" aria-label="Next month">›</button></div>
+    <div class="cal" id="cal"></div>
+    <p class="mute" id="ckey"></p>
+    <div id="day"></div>
+  </div>
+  <div id="diary"></div></section>
 
 <section id="t-set" hidden>
   <h2>Settings</h2>
@@ -169,6 +191,7 @@ const OPT={
  pattern:['Constant','Comes and goes','Only when moving','Only when still'],
  worse:['Sitting','Getting up','Standing','Walking','Stairs','Bending','Twisting','Lying on that side','Crossing legs','Shoes and socks','Getting in or out of a car','Coughing or sneezing'],
  tried:['Rest','Moving about','Stretching','Heat','Ice','Massage','Medicine'],
+ dur:['Under an hour','A few hours','Half a day','The whole day'],
  limit:['Not at all','A little','A lot','Had to stop'],
  kind:['Walk','Run','Cycle','Swim','Gym','Physio exercises','Stretching','Yoga or Pilates','Team sport'],
  effort:['Easy','Moderate','Hard','All out'], during:['No pain','Same as before','Eased it','Made it worse'],
@@ -191,7 +214,7 @@ const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)
 const loc=t=>{const d=new Date(t);return dkey(t)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 const fmt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const fday=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-const blank=()=>({spots:[],pain:4,types:[],spread:[],worse:[],tried:[],pattern:'',limit:'',trigger:'',meds:'',note:'',when:'',edit:''});
+const blank=()=>({spots:[],pain:4,types:[],spread:[],worse:[],tried:[],pattern:'',limit:'',dur:'',trigger:'',meds:'',note:'',when:'',edit:''});
 const blankA=()=>({kind:'',effort:'',during:'',min:'',km:'',steps:'',hr:'',when:'',note:'',edit:''});
 const mv=s=>{const c=n=>+Math.min(1,Math.max(0,n)).toFixed(4),X=s.v==='back'?.2-.26*s.x:s.v==='front'?-.06+.26*s.x:-.11+.26*s.x;return{...s,x:c(s.v==='back'?(.197-X)/.394:s.v==='front'?(X+.197)/.394:(X+.182)/.394),y:c((1.06-(1.03-.33*s.y))/.5)}};
 const clean=o=>{const old=o&&o.map!==2,r=clean0(o);r.map=2;if(old){r.logs.forEach(l=>l.spots=l.spots.map(mv));r.d.spots=r.d.spots.filter(s=>VIEWS[s.v]).map(mv)}return r};
@@ -282,15 +305,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-chips] but
  const t=b.dataset.v;if(MULTI[k])o[k]=o[k].includes(t)?o[k].filter(x=>x!==t):[...o[k],t];else o[k]=o[k]===t?'':t;put();chips()});
 const TX=[['trigger','d','trigger'],['meds','d','meds'],['note','d','note'],['when','d','when'],['a-min','a','min'],['a-km','a','km'],['a-steps','a','steps'],['a-hr','a','hr'],['a-when','a','when'],['a-note','a','note']];
 TX.forEach(([i,o,k])=>$(i).addEventListener('input',()=>{S[o][k]=$(i).value;put()}));
+$('day-note').addEventListener('input',()=>{const k=$('day-note').dataset.day||dkey(Date.now());(S.days[k]||={}).note=$('day-note').value;put()});
 $('pain').oninput=()=>{D().pain=+$('pain').value;score();put()};
 const score=()=>{$('painN').textContent=D().pain;$('painW').textContent=WORDS[D().pain]};
 const whenUI=()=>{const w=D().when;$('when').hidden=!w;$('now').setAttribute('aria-pressed',!w);$('earlier').setAttribute('aria-pressed',!!w)};
 $('now').onclick=()=>{D().when='';$('when').value='';put();whenUI()};$('earlier').onclick=()=>{if(!D().when)D().when=$('when').value=loc(Date.now()-36e5);put();whenUI()};
-function form(){TX.forEach(([i,o,k])=>$(i).value=S[o][k]||'');$('pain').value=D().pain;score();whenUI();chips();popUI();$('editing').hidden=!D().edit;$('save').textContent=D().edit?'Save changes':'Save';$('a-save').textContent=S.a.edit?'Save changes':'Save exercise';const last=S.logs.some(l=>l.pain>0);$('same').hidden=$('none').hidden=!!D().edit;$('same').disabled=!last;$('same').style.opacity=last?1:.45;drawMap()}
+function form(){TX.forEach(([i,o,k])=>$(i).value=S[o][k]||'');$('pain').value=D().pain;{const k=dkey(Date.now());$('day-note').dataset.day=k;$('durs').innerHTML=durHtml(k);$('day-note').value=S.days[k]?.note||''}score();whenUI();chips();popUI();$('editing').hidden=!D().edit;$('save').textContent=D().edit?'Save changes':'Save';$('a-cancel').hidden=!S.a.edit&&!ret;{const y=dkey(addD(mid(Date.now()),-1));$('yest').hidden=!(firstDay()<=y&&!dayHas(S.days[y]))}$('a-save').textContent=S.a.edit?'Save changes':'Save exercise';const last=S.logs.some(l=>l.pain>0);$('same').hidden=$('none').hidden=!!D().edit;$('same').disabled=!last;$('same').style.opacity=last?1:.45;drawMap()}
 const snap=()=>JSON.stringify(S), back=s=>()=>{S=clean(JSON.parse(s));put();render()};
 const stamp=w=>{const t=w?new Date(w).getTime():NaN;return isFinite(t)?t:Date.now()};
 $('save').onclick=()=>{const d=D();if(d.pain>0&&!d.spots.length){toast('Tap the map to show where it hurts first');$('stage').scrollIntoView({block:'center',behavior:'smooth'});return}
- const s=snap(),{edit,when,...r}=JSON.parse(JSON.stringify(d));if(edit)S.logs=S.logs.filter(l=>l.id!==edit);S.logs.push({...r,id:edit||uid(),t:stamp(when)});S.d=blank();sel=0;zoom=false;$('more').open=false;put();render();scrollTo(0,0);toast(edit?'Changes saved':'Saved',back(s))};
+ const s=snap(),{edit,when,...r}=JSON.parse(JSON.stringify(d));if(edit)S.logs=S.logs.filter(l=>l.id!==edit);S.logs.push({...r,id:edit||uid(),t:stamp(when)});S.d=blank();sel=0;zoom=false;$('more').open=false;put();home();render();scrollTo(0,0);toast(edit?'Changes saved':'Saved',back(s))};
 // pops, snaps and clicks: saved on the first tap, details optional
 const PQ={hurt:['Did it hurt?',['No','A little','Yes']],after:['How is the hip since?',['Easier','No different','Worse']],place:['Where did you feel it?',['Front','Outer side','Buttock','Deep inside','Not sure']],doing:['What were you doing?',['Walking','Standing up','Stairs','Squatting or bending','Turning over','Swinging the leg','Exercising']]};
 let popId='';const thePop=()=>S.pops.find(p=>p.id===popId);
@@ -298,13 +322,13 @@ const popText=p=>[p.hurt&&(p.hurt==='No'?'painless':p.hurt==='Yes'?'painful':'hu
 function popUI(){const p=thePop(),e=$('popBox');$('popRow').hidden=!!D().edit;e.hidden=!p||!!D().edit;if(e.hidden){e.innerHTML='';return}
  e.innerHTML=`<b>${esc(p.kind)} saved</b><p class="mute">These details are optional.</p>`+Object.entries(PQ).map(([k,[q,o]])=>`<label>${q}</label><div class="chips">${o.map(t=>`<button data-pk="${k}" data-pv="${t}" aria-pressed="${p[k]===t}">${t}</button>`).join('')}</div>`).join('')+`<label for="pop-when">When</label><input type="datetime-local" id="pop-when" value="${loc(p.t)}"><label for="pop-note">Note</label><input id="pop-note" value="${esc(p.note)}"><button class="go" id="pop-done" style="margin-top:12px">Done</button>`}
 $('popRow').onclick=e=>{const b=e.target.closest('[data-pop]');if(!b)return;const s=snap(),id=uid();S.pops.push({id,t:Date.now(),kind:b.dataset.pop,hurt:'',after:'',place:'',doing:'',note:''});popId=id;put();popUI();toast(b.dataset.pop+' logged',back(s))};
-$('popBox').onclick=e=>{const b=e.target.closest('button'),p=thePop();if(!b||!p)return;if(b.id==='pop-done'){popId='';popUI();scrollTo(0,0);return}const {pk,pv}=b.dataset;p[pk]=p[pk]===pv?'':pv;put();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',p[pk]===x.dataset.pv))};
+$('popBox').onclick=e=>{const b=e.target.closest('button'),p=thePop();if(!b||!p)return;if(b.id==='pop-done'){popId='';if(home())render();else popUI();scrollTo(0,0);return}const {pk,pv}=b.dataset;p[pk]=p[pk]===pv?'':pv;put();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',p[pk]===x.dataset.pv))};
 $('popBox').addEventListener('input',e=>{const p=thePop();if(!p)return;if(e.target.id==='pop-note')p.note=e.target.value;if(e.target.id==='pop-when'){const t=new Date(e.target.value).getTime();if(isFinite(t))p.t=t}put()});
 $('none').onclick=()=>{const s=snap();S.logs.push({...blank(),pain:0,id:uid(),t:Date.now()});put();render();toast('Logged as pain-free',back(s))};
-$('same').onclick=()=>{const l=[...S.logs].filter(l=>l.pain>0).sort((a,b)=>b.t-a.t)[0];if(!l)return;const {id,t,...r}=JSON.parse(JSON.stringify(l));S.d={...blank(),...r,trigger:'',note:'',meds:'',tried:[],when:'',edit:''};sel=0;if(r.spots[0])view=r.spots[0].v;put();render();toast('Filled in from last time. Change anything, then save.')};
-$('cancel').onclick=()=>{S.d=blank();sel=0;put();render()};
+$('same').onclick=()=>{const l=[...S.logs].filter(l=>l.pain>0).sort((a,b)=>b.t-a.t)[0];if(!l)return;const {id,t,...r}=JSON.parse(JSON.stringify(l));S.d={...blank(),...r,trigger:'',note:'',meds:'',dur:'',tried:[],when:'',edit:''};sel=0;if(r.spots[0])view=r.spots[0].v;put();render();toast('Filled in from last time. Change anything, then save.')};
+$('cancel').onclick=()=>{S.d=blank();sel=0;put();home();render();scrollTo(0,0)};
 $('a-save').onclick=()=>{const a=S.a;if(!a.kind)return toast('Choose an activity first');const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:''};
- const s=snap(),id=a.edit||uid();S.acts=S.acts.filter(x=>x.id!==id);S.acts.push({id,t:stamp(a.when),kind:a.kind,effort:a.effort,during:a.during,note:a.note,min:num(a.min),km:num(a.km),steps:num(String(a.steps).replace(/[ ,.]/g,'')),hr:num(a.hr)});S.a=blankA();put();render();scrollTo(0,0);toast('Exercise saved',back(s))};
+ const s=snap(),id=a.edit||uid();S.acts=S.acts.filter(x=>x.id!==id);S.acts.push({id,t:stamp(a.when),kind:a.kind,effort:a.effort,during:a.during,note:a.note,min:num(a.min),km:num(a.km),steps:num(String(a.steps).replace(/[ ,.]/g,'')),hr:num(a.hr)});S.a=blankA();put();home();render();scrollTo(0,0);toast('Exercise saved',back(s))};
 
 $('lmk').onclick=()=>{marks=!marks;segs();drawMap()};$('dp').onclick=()=>{deepUI=!deepUI;layer=deepUI?'muscle':'body';segs();drawMap()};
 const segs=()=>{$('mode').innerHTML=[['spot','Spot'],['line','Line']].map(([k,t])=>`<button data-md="${k}" aria-pressed="${mode===k}">${t}</button>`).join('');$('lmk').textContent=marks?'Hide landmarks':'Show landmarks';$('dp').textContent=deepUI?'Back to body':'See underneath';$('lseg').hidden=!deepUI;setTimeout(()=>$('lseg').querySelector('[data-sl=body]')?.remove());const mk=(o,c,a)=>Object.entries(o).map(([k,t])=>`<button data-${a}="${k}" aria-pressed="${String(c)===k}">${t}</button>`).join('');
@@ -334,28 +358,67 @@ function patterns(){clearInterval(play);play=null;$('play').textContent='Play ov
  const next=k=>dkey(addD(new Date(k+'T12:00'),1)),kinds=[...new Set(A.map(a=>a.kind))],av=x=>x.reduce((a,k)=>a+day[k],0)/x.length;
  const rows=kinds.map(kd=>{const s=new Set(A.filter(a=>a.kind===kd).flatMap(a=>[dkey(a.t),next(dkey(a.t))])),y=ks.filter(k=>s.has(k)),z=ks.filter(k=>!s.has(k));return{kd,y,z}}),okr=rows.filter(r=>r.y.length>2&&r.z.length>2);
  $('after').innerHTML=okr.length?okr.map(r=>`<p><b>${esc(r.kd)}</b>: worst pain averaged ${av(r.y).toFixed(1)} on the day or the day after (${r.y.length} days), and ${av(r.z).toFixed(1)} on other days (${r.z.length}).</p>`).join('')+'<p class="mute">A difference here is a hint to look into, not proof of a cause.</p>':'<p class="mute">Shows up after at least three logged days with an activity and three without. Log pain-free days too, or the comparison won\'t be fair.</p>';
+ {const q=hurt.filter(l=>l.dur);$('lasts').innerHTML=q.length?OPT.dur.map(o=>`<p style="margin:4px 0">${o} <span class="mute">${q.filter(l=>l.dur===o).length} of ${q.length}</span></p>`).join(''):'<p class="mute">Fill this in from the daily check-in.</p>'}
  const w={};hurt.forEach(l=>l.types.forEach(t=>w[t]=(w[t]||0)+1));$('words').innerHTML=Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([t,c])=>`<p style="margin:4px 0">${esc(t)} <span class="mute">${c} of ${hurt.length}</span></p>`).join('')||'<p class="mute">Nothing yet.</p>'}
 $('play').onclick=()=>{if(play)return patterns();const L=S.logs.filter(l=>l.t>=+range().from&&l.spots.some(s=>s.v===view)).sort((a,b)=>a.t-b.t);if(!L.length)return toast('Nothing marked on this view yet');let i=0;$('play').textContent='Stop';const f=()=>{if(i>=L.length)return patterns();heat([L[i]],fmt(L[i].t)+', pain '+L[i].pain);i++};f();play=setInterval(f,900)};
 
-function diary(){const it=[...S.logs.map(l=>({k:'l',...l})),...S.acts.map(a=>({k:'a',...a})),...S.pops.map(p=>({k:'p',...p}))].sort((a,b)=>b.t-a.t),shown=it.slice(0,lim);let last='';
- $('diary').innerHTML=shown.map(x=>{const dk=dkey(x.t),c=S.days[dk]||{},hd=dk!==last?`<h3>${new Date(x.t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h3>`+(DAY.some(k=>c[k])?`<p class="mute">${esc([c.sleep&&'Sleep '+c.sleep.toLowerCase(),c.woke&&'hip woke you: '+c.woke.toLowerCase(),c.stiff&&'morning stiffness: '+c.stiff.toLowerCase(),c.sit&&'sitting '+c.sit.toLowerCase(),c.stand&&'on feet '+c.stand.toLowerCase(),c.lift&&'lifting: '+c.lift.toLowerCase()].filter(Boolean).join(', '))}</p>`:''):'';last=dk;
- const tm=p2(new Date(x.t).getHours())+':'+p2(new Date(x.t).getMinutes());
+const durHtml=k=>{const L=S.logs.filter(l=>l.pain>0&&dkey(l.t)===k).sort((x,y)=>x.t-y.t);return L.length?`<h3>How long did ${L.length>1?'each pain':'the pain'} last?</h3>`+L.map(l=>`<div class="dur"><p><b class="n">${+l.pain}</b> <b>${esc(l.types.slice(0,3).join(', ')||'Pain')}</b>, ${loc(l.t).slice(11)}${l.spots.length?', '+[...new Set(l.spots.map(s=>VIEWS[s.v].toLowerCase()))].join(' and '):''}</p><div class="chips">${OPT.dur.map(o=>`<button data-du="${esc(l.id)}" data-dv="${o}" aria-pressed="${l.dur===o}">${o}</button>`).join('')}</div></div>`).join(''):''};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-du]');if(!b)return;const l=S.logs.find(x=>x.id===b.dataset.du);if(!l)return;l.dur=l.dur===b.dataset.dv?'':b.dataset.dv;const k=dkey(l.t);(S.days[k]||={}).pd=S.logs.some(x=>x.dur&&dkey(x.t)===k);put();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',l.dur===x.dataset.dv));if(tab==='dia'){grid();const y=scrollY;const n=document.createElement('div');n.innerHTML=S.logs.filter(x=>x.id===l.id).map(x=>rowHtml({k:'l',...x})).join('');$('day').querySelector(`[data-ed="${CSS.escape(l.id)}"]`)?.closest('.item').replaceWith(n.firstElementChild);scrollTo(0,y)}});
+const rowHtml=x=>{const tm=p2(new Date(x.t).getHours())+':'+p2(new Date(x.t).getMinutes());
  const body=x.k==='p'?`<b class="n" style="color:var(--act)">◆</b><div><p><b>${esc(x.kind)}</b>, ${tm}</p>${popText(x)?`<p>${esc(cap(popText(x)))}</p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}</div>`:x.k==='a'?`<b class="n" style="color:var(--act)">+</b><div><p><b>${esc(x.kind)}</b>, ${tm}</p><p>${esc([actD(x),x.effort].filter(Boolean).join(', '))}</p>${x.during?`<p>Hip during it: ${esc(x.during.toLowerCase())}</p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}</div>`
- :`<b class="n">${+x.pain}</b><div><p><b>${x.pain?esc(x.types.join(', ')||'Pain'):'Pain-free'}</b>, ${tm}</p>${x.spots.length?`<p>${esc(x.spots.map(s=>VIEWS[s.v]+': '+where(s)+(s.dp&&s.dp!=='Not sure'?' ('+s.dp.toLowerCase()+')':'')).join('; '))}</p>`:''}${[['trigger','Trigger'],['spread','Spreads to'],['pattern','Pattern'],['worse','Worse with'],['tried','Tried'],['meds','Medicine'],['limit','Limiting'],['note','Note']].map(([k,t])=>{const v=[].concat(x[k]||[]).join(', ');return v?`<p>${t}: ${esc(v)}</p>`:''}).join('')}</div>`;
- return hd+`<div class="item">${body}<div class="row"><button class="link" data-ed="${esc(x.id)}" data-k="${x.k}">Edit</button><button class="link bad" data-del="${esc(x.id)}" data-k="${x.k}">Delete</button></div></div>`}).join('')+(it.length>lim?'<button id="older">Show older</button>':'')||'<p class="mute">Your entries will be listed here, newest first.</p>'}
+ :`<b class="n">${+x.pain}</b><div><p><b>${x.pain?esc(x.types.join(', ')||'Pain'):'Pain-free'}</b>, ${tm}</p>${x.spots.length?`<p>${esc(x.spots.map(s=>VIEWS[s.v]+': '+where(s)+(s.dp&&s.dp!=='Not sure'?' ('+s.dp.toLowerCase()+')':'')).join('; '))}</p>`:''}${[['dur','Lasted'],['trigger','Trigger'],['spread','Spreads to'],['pattern','Pattern'],['worse','Worse with'],['tried','Tried'],['meds','Medicine'],['limit','Limiting'],['note','Note']].map(([k,t])=>{const v=[].concat(x[k]||[]).join(', ');return v?`<p>${t}: ${esc(v)}</p>`:''}).join('')}</div>`;
+ return `<div class="item">${body}<div class="row"><button class="link" data-ed="${esc(x.id)}" data-k="${x.k}">Edit</button><button class="link bad" data-del="${esc(x.id)}" data-k="${x.k}">Delete</button></div></div>`};
+const dayText=c=>[c.sleep&&'Sleep '+c.sleep.toLowerCase(),c.woke&&'hip woke you: '+c.woke.toLowerCase(),c.stiff&&'morning stiffness: '+c.stiff.toLowerCase(),c.sit&&'sitting '+c.sit.toLowerCase(),c.stand&&'on feet '+c.stand.toLowerCase(),c.lift&&'lifting: '+c.lift.toLowerCase()].filter(Boolean).join(', '), dayHas=c=>!!c&&(DAY.some(k=>c[k])||!!c.note?.trim()||!!c.pd);
+function diary(){const it0=[...S.logs.map(l=>({k:'l',...l})),...S.acts.map(a=>({k:'a',...a})),...S.pops.map(p=>({k:'p',...p}))];const seen=new Set(it0.map(x=>dkey(x.t))),it=[...it0,...Object.keys(S.days).filter(k=>dayHas(S.days[k])&&!seen.has(k)).map(k=>({k:'d',t:+new Date(k+'T12:00')}))].sort((a,b)=>b.t-a.t),shown=it.slice(0,lim);let last='';
+ $('diary').innerHTML=shown.map(x=>{const dk=dkey(x.t),c=S.days[dk]||{},hd=dk!==last?`<h3>${new Date(x.t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h3>`+(dayText(c)?`<p class="mute">${esc(dayText(c))}</p>`:'')+(c.note?.trim()?`<p style="overflow-wrap:anywhere;white-space:pre-line">${esc(c.note.trim())}</p>`:''):'';last=dk;
+ return x.k==='d'?hd:hd+rowHtml(x)}).join('')+(it.length>lim?'<button id="older">Show older</button>':'')||'<p class="mute">Your entries will be listed here, newest first.</p>'}
 let lim=60;
-$('diary').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='older'){lim+=60;return diary()}const l=b.dataset.k==='l',arr={l:'logs',a:'acts',p:'pops'}[b.dataset.k];
+// calendar
+const CQ={sleep:"Night's sleep",woke:'Did your hip wake you?',stiff:'Stiff in the morning?',sit:'Time spent sitting',stand:'Time on your feet',lift:'Lifting or carrying'};
+let dmode='cal',selDay=dkey(Date.now()),calM=null,ret=false;
+const noon=k=>new Date(k+'T12:00');
+function firstDay(){return[...S.logs,...S.acts,...S.pops].map(x=>dkey(x.t)).concat(Object.keys(S.days).filter(k=>dayHas(S.days[k])),dkey(Date.now())).sort()[0]}
+function grid(){const now=dkey(Date.now()),f=firstDay();if(selDay>now)selDay=now;calM||=new Date(noon(selDay).getFullYear(),noon(selDay).getMonth(),1);const y=calM.getFullYear(),m=calM.getMonth(),n=new Date(y,m+1,0).getDate(),pad=(calM.getDay()+6)%7;
+ const w={},ac=new Set(S.acts.map(x=>dkey(x.t))),pp=new Set(S.pops.map(x=>dkey(x.t)));S.logs.forEach(l=>{const k=dkey(l.t);w[k]=Math.max(w[k]??0,l.pain)});
+ $('ctitle').textContent=calM.toLocaleDateString('en-GB',{month:'long',year:'numeric'});$('cnext').disabled=now.slice(0,7)<=y+'-'+p2(m+1);
+ let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span>${d}</span>`).join('')+'<span></span>'.repeat(pad),done=0,due=0;
+ for(let d=1;d<=n;d++){const k=y+'-'+p2(m+1)+'-'+p2(d),v=w[k],ck=dayHas(S.days[k]),fut=k>now,miss=!ck&&k>=f&&k<now;if(ck)done++;if(ck||miss)due++;
+  const lab=[noon(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}),v==null?'no pain entry':v?'worst pain '+v:'pain-free',ck?'checked in':miss?'no check-in':'',ac.has(k)&&'exercise',pp.has(k)&&'pop or click'].filter(Boolean).join(', ');
+  h+=`<button data-d="${k}" ${fut?'disabled':''} aria-label="${lab}" class="${[fut||k<f&&!ck?'off':'',miss?'miss':'',k===now?'today':'',k===selDay?'sel':''].join(' ')}" ${v?`style="background:rgba(255,90,54,${(.14+.066*v).toFixed(2)})"`:''}>${d}${v==null?'':`<b>${v}</b>`}${ck?'<u>✓</u>':''}<em>${ac.has(k)?'<i></i>':''}${pp.has(k)?'<i class="d"></i>':''}</em></button>`}
+ $('cal').innerHTML=h;$('ckey').textContent=(due?`Checked in on ${done} of ${due} days. `:'')+'A tick means you checked in, and a dashed yellow outline means you didn\'t. The big number is your worst pain. A dot is exercise and a diamond is a pop or click.'}
+function cal(){grid();dayUI()}
+function dayUI(){const k=selDay,c=S.days[k]||{},on=x=>dkey(x.t)===k,it=[...S.logs.filter(on).map(l=>({k:'l',...l})),...S.acts.filter(on).map(x=>({k:'a',...x})),...S.pops.filter(on).map(p=>({k:'p',...p}))].sort((x,y)=>x.t-y.t);
+ $('day').innerHTML=`<h2>${noon(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2>${it.map(rowHtml).join('')||'<p class="mute">No pain, exercise or pops logged.</p>'}<h3>Add to this day</h3><div class="chips"><button data-add2="pain">Pain</button><button data-add2="none">No pain</button><button data-add2="act">Exercise</button><button data-add2="Pop">Pop</button><button data-add2="Snap or click">Snap or click</button></div><h3 style="font-size:20px;margin-top:32px">Check-in</h3><p class="mute">Changes save as you make them.</p>`+durHtml(k)+Object.entries(CQ).map(([q,t])=>`<label>${t}</label><div class="chips">${OPT[q].map(o=>`<button data-ck="${q}" data-cv="${o}" aria-pressed="${c[q]===o}">${o}</button>`).join('')}</div>`).join('')+`<label for="cal-note">Notes</label><textarea id="cal-note">${esc(c.note||'')}</textarea>`}
+$('cprev').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);cal()};$('cnext').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);cal()};
+$('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;selDay=b.dataset.d;cal();$('cal').querySelector('.sel')?.focus({preventScroll:true})};
+$('day').addEventListener('input',e=>{if(e.target.id!=='cal-note')return;(S.days[selDay]||={}).note=e.target.value;put()});
+$('day').addEventListener('change',e=>{if(e.target.id==='cal-note')grid()});
+$('day').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.du)return;
+ if(d.ck){const c=S.days[selDay]||={};c[d.ck]=c[d.ck]===d.cv?'':d.cv;put();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',c[d.ck]===x.dataset.cv));return grid()}
+ if(!d.add2)return rowClick(e);const past=selDay!==dkey(Date.now()),t=past?+noon(selDay):Date.now(),s=snap();
+ if(d.add2==='none'){S.logs.push({...blank(),pain:0,id:uid(),t});put();render();return toast('Logged as pain-free',back(s))}
+ ret=true;if(d.add2==='pain'){if(D().edit)S.d=blank();S.d.when=past?loc(t):'';put();return go('log')}
+ if(d.add2==='act'){if(S.a.edit)S.a=blankA();S.a.when=past?loc(t):'';put();return go('act')}
+ if(D().edit)S.d=blank();popId=uid();S.pops.push({id:popId,t,kind:d.add2,hurt:'',after:'',place:'',doing:'',note:''});put();go('log');toast(d.add2+' logged',back(s))});
+const home=()=>{if(!ret)return false;ret=false;tab='dia';return true};
+$('dmode').onclick=e=>{const b=e.target.closest('[data-dm]');if(b){dmode=b.dataset.dm;diaUI()}};
+function diaUI(){$('dmode').innerHTML=[['cal','Calendar'],['list','List']].map(([k,t])=>`<button data-dm="${k}" aria-pressed="${dmode===k}">${t}</button>`).join('');$('calWrap').hidden=dmode!=='cal';$('diary').hidden=dmode!=='list';dmode==='cal'?cal():diary()}
+$('yest').onclick=()=>{selDay=dkey(addD(mid(Date.now()),-1));calM=null;dmode='cal';go('dia');$('day').scrollIntoView()};
+$('a-cancel').onclick=()=>{S.a=blankA();put();home();render();scrollTo(0,0)};
+$('diary').onclick=e=>rowClick(e);
+const rowClick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='older'){lim+=60;return diary()}const l=b.dataset.k==='l',arr={l:'logs',a:'acts',p:'pops'}[b.dataset.k];
  if(b.dataset.del){const s=snap();S[arr]=S[arr].filter(x=>x.id!==b.dataset.del);put();render();return toast('Deleted',back(s))}
- const x=S[arr].find(x=>x.id===b.dataset.ed);if(!x)return;if(b.dataset.k==='p'){if(D().edit)S.d=blank();popId=x.id;put();return go('log')}const {id,t,...r}=JSON.parse(JSON.stringify(x));if(l){S.d={...blank(),...r,when:loc(t),edit:id};sel=0;if(r.spots[0])view=r.spots[0].v;$('more').open=true;go('log')}else{S.a={...blankA(),...r,when:loc(t),edit:id};go('act')}put()};
+ const x=S[arr].find(x=>x.id===b.dataset.ed);if(!x)return;ret=true;if(b.dataset.k==='p'){if(D().edit)S.d=blank();popId=x.id;put();return go('log')}const {id,t,...r}=JSON.parse(JSON.stringify(x));if(l){S.d={...blank(),...r,when:loc(t),edit:id};sel=0;if(r.spots[0])view=r.spots[0].v;$('more').open=true;go('log')}else{S.a={...blankA(),...r,when:loc(t),edit:id};go('act')}put()};
 
 function summary(){const f=+addD(mid(Date.now()),-29),L=S.logs.filter(l=>l.t>=f),H=L.filter(l=>l.pain>0),A=S.acts.filter(a=>a.t>=f),top=k=>{const w={};H.forEach(l=>[].concat(l[k]||[]).forEach(t=>w[t]=(w[t]||0)+1));return Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([t,n])=>t.toLowerCase()+' ('+n+')').join(', ')};
  const cd=Object.entries(S.days).filter(([k])=>new Date(k+'T12:00')>=f),out=[`${S.side==='right'?'Right':'Left'} hip pain, ${fday(f)} to ${fday(Date.now())}`,`${H.length} pain entries and ${L.length-H.length} pain-free entries`];
  if(H.length)out.push(`Pain when present: average ${(H.reduce((a,l)=>a+l.pain,0)/H.length).toFixed(1)}, highest ${Math.max(...H.map(l=>l.pain))} out of 10`);
- [['types','Feels'],['spread','Spreads to'],['pattern','Pattern'],['worse','Worse with'],['limit','Limits me']].forEach(([k,t])=>{const v=top(k);if(v)out.push(t+': '+v)});
+ [['types','Feels'],['spread','Spreads to'],['pattern','Pattern'],['dur','Lasts'],['worse','Worse with'],['limit','Limits me']].forEach(([k,t])=>{const v=top(k);if(v)out.push(t+': '+v)});
  const R=regulars(L);if(R.length)out.push('Recurring spots:',...R.map(c=>`- ${VIEWS[c.v]} view, ${c.ids.size} times, average pain ${(c.sum/c.ids.size).toFixed(1)}, ${where(c)} (over ${under(c).join(', ')})`));
  const w=cd.filter(([,c])=>c.woke&&c.woke!=='No').length,st=cd.filter(([,c])=>c.stiff==='Over 30 min').length;if(w)out.push(`Woken by hip on ${w} of ${cd.length} days checked in`);if(st)out.push(`Morning stiffness over 30 minutes on ${st} days`);
  const tr=H.filter(l=>l.trigger).sort((a,b)=>a.t-b.t);if(tr.length)out.push('Possible triggers:',...tr.map(l=>`- ${fday(l.t)}: ${l.trigger}`));
  const m=H.filter(l=>l.meds);if(m.length)out.push('Medicine:',...m.map(l=>`- ${fday(l.t)}: ${l.meds}`));
+ const dn=cd.filter(([,c])=>c.note?.trim()).sort();if(dn.length)out.push('Daily notes:',...dn.map(([k,c])=>`- ${fday(k+'T12:00')}: ${c.note.trim().replace(/\s+/g,' ')}`));
  const P=S.pops.filter(p=>p.t>=f);if(P.length){out.push('Pops, snaps and clicks: '+tally(P,'kind').map(([k,n])=>k.toLowerCase()+' ('+n+')').join(', '));const h=P.filter(p=>p.hurt);if(h.length)out.push(`- painful in ${h.filter(p=>p.hurt!=='No').length} of ${h.length} where noted`);[['place','felt'],['doing','while'],['after','hip since']].forEach(([k,t])=>{const v=tally(P,k);if(v.length)out.push('- '+t+': '+v.map(([x,n])=>x.toLowerCase()+' ('+n+')').join(', '))})}
  if(A.length)out.push('Exercise:',...[...new Set(A.map(a=>a.kind))].map(k=>{const x=A.filter(a=>a.kind===k),mn=x.reduce((a,b)=>a+(+b.min||0),0);return `- ${k}: ${x.length} sessions${mn?', '+Math.round(mn)+' min':''}`}));return out.join('\n')}
 const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m);return true}catch{toast("Couldn't copy. Try saving the file.");return false}};
@@ -364,16 +427,16 @@ const file=async(name,data)=>{if(window.claude?.use){try{const d=await Promise.r
 const dump=()=>{const {d,a,...r}=S;return JSON.stringify(r)}, did=()=>{S.bk=Date.now();put();sets()};
 $('bk').onclick=async()=>{if(await file('hip-log-backup-'+dkey(Date.now())+'.json',dump()))did()};$('bkc').onclick=async()=>{if(await copy(dump(),'Backup copied. Paste it into a note.'))did()};
 $('copySum').onclick=()=>copy($('summary').value,'Summary copied');
-$('csv').onclick=()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},r=[['Date','Time','Entry','Pain','Type','Views','Position','Under the spots','Trigger','Spreads to','Pattern','Worse with','Tried','Medicine','Limiting','Minutes','Km','Steps','Heart rate','Effort','Hip during','Notes']];
- [...S.logs.map(l=>[l.t,'Pain',l.pain,l.types.join('; '),l.spots.map(s=>VIEWS[s.v]).join('; '),l.spots.map(where).join('; '),l.spots.map(s=>under(s).join(' > ')).join('; '),l.trigger,l.spread.join('; '),l.pattern,l.worse.join('; '),l.tried.join('; '),l.meds,l.limit,'','','','','','',l.note]),...S.acts.map(a=>[a.t,a.kind,'','','','','','','','','','','','',a.min,a.km,a.steps,a.hr,a.effort,a.during,a.note]),...S.pops.map(p=>[p.t,p.kind,'','',p.place,'','',p.doing,...Array(11).fill(''),p.hurt&&'Hurt: '+p.hurt,[p.after&&'Hip since: '+p.after,p.note].filter(Boolean).join('; ')])].sort((a,b)=>a[0]-b[0]).forEach(([t,...x])=>r.push([dkey(t),loc(t).slice(11),...x]));file('hip-log.csv','\ufeff'+r.map(x=>x.map(q).join(',')).join('\r\n'))};
+$('csv').onclick=()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},r=[['Date','Time','Entry','Pain','Type','Views','Position','Under the spots','Trigger','Spreads to','Pattern','Worse with','Tried','Medicine','Limiting','Minutes','Km','Steps','Heart rate','Effort','Hip during','Notes','Lasted']];
+ [...S.logs.map(l=>[l.t,'Pain',l.pain,l.types.join('; '),l.spots.map(s=>VIEWS[s.v]).join('; '),l.spots.map(where).join('; '),l.spots.map(s=>under(s).join(' > ')).join('; '),l.trigger,l.spread.join('; '),l.pattern,l.worse.join('; '),l.tried.join('; '),l.meds,l.limit,'','','','','','',l.note,l.dur]),...S.acts.map(a=>[a.t,a.kind,'','','','','','','','','','','','',a.min,a.km,a.steps,a.hr,a.effort,a.during,a.note]),...S.pops.map(p=>[p.t,p.kind,'','',p.place,'','',p.doing,...Array(11).fill(''),p.hurt&&'Hurt: '+p.hurt,[p.after&&'Hip since: '+p.after,p.note].filter(Boolean).join('; ')]),...Object.entries(S.days).filter(([,c])=>dayHas(c)).map(([k,c])=>[+new Date(k+'T12:00'),'Daily check-in',...Array(18).fill(''),[dayText(c),c.note?.trim()].filter(Boolean).join('. ')])].sort((a,b)=>a[0]-b[0]).forEach(([t,...x])=>r.push([dkey(t),loc(t).slice(11),...x,...Array(Math.max(0,21-x.length)).fill('')]));file('hip-log.csv','\ufeff'+r.map(x=>x.map(q).join(',')).join('\r\n'))};
 const restore=t=>{try{const o=JSON.parse(t);if(!Array.isArray(o.logs)||!Array.isArray(o.acts))throw 0;const s=snap(),n=clean(o);n.d=S.d;n.a=S.a;const m=(a,b)=>[...a.filter(x=>!b.some(y=>y.id===x.id)),...b];n.logs=m(S.logs,n.logs);n.acts=m(S.acts,n.acts);n.pops=m(S.pops,n.pops);n.days={...S.days,...n.days};n.side=n.side||S.side;S=n;put();render();$('paste').value='';toast('Restored '+o.logs.length+' pain and '+o.acts.length+' exercise entries'+(o.pops?.length?', and '+o.pops.length+' pops or clicks':''),back(s))}catch{toast("That doesn't look like a backup from this app")}};
 $('rest').onclick=()=>restore($('paste').value);$('file').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
 const sets=()=>{$('side').innerHTML=['left','right'].map(s=>`<button data-s="${s}" aria-pressed="${S.side===s}">${s==='left'?'Left':'Right'}</button>`).join('');$('summary').value=summary();$('last').textContent=S.bk?'Last backup: '+fday(S.bk)+'.':'No backup yet.'};
 const pick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.side=b.dataset.s;put();render()};$('side').onclick=pick;$('ask').onclick=pick;
 const TABS={log:'Pain',act:'Exercise',pat:'Patterns',dia:'Diary'};
 function go(t){tab=t;$('toast').hidden=true;render();scrollTo(0,0)}
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};$('set').onclick=()=>go('set');
-function render(){$('ask').hidden=!!S.side;['log','act','pat','dia','set'].forEach(k=>$('t-'+k).hidden=k!==tab);$('nav').innerHTML=Object.entries(TABS).map(([k,t])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${t}</button>`).join('');segs();form();if(tab==='pat')patterns();else{clearInterval(play);play=null}if(tab==='dia')diary();if(tab==='set')sets()}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){ret=false;go(b.dataset.t)}};$('set').onclick=()=>{ret=false;go('set')};
+function render(){$('ask').hidden=!!S.side;['log','act','pat','dia','set'].forEach(k=>$('t-'+k).hidden=k!==tab);$('nav').innerHTML=Object.entries(TABS).map(([k,t])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${t}</button>`).join('');segs();form();if(tab==='pat')patterns();else{clearInterval(play);play=null}if(tab==='dia')diaUI();if(tab==='set')sets()}
 let shownDay=dkey(Date.now());document.addEventListener('visibilitychange',()=>{const k=dkey(Date.now());if(!document.hidden&&k!==shownDay){shownDay=k;render()}});
 render();
 }
